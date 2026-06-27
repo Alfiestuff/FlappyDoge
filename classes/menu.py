@@ -1,120 +1,143 @@
 import pygame
 import pygame._freetype
 import sys
+import math
 from classes.settings import *
-from classes.utils import draw_grass, make_grass_strip
+from classes.utils import draw_grass, make_grass_strip, make_shadowed, load_hs
 
 
 class Menu:
     def __init__(self, screen):
-        self.screen = screen
-        self.clock = pygame.time.Clock()
-        self.scroll = 0
+        self.screen  = screen
+        self.clock   = pygame.time.Clock()
+        self.scroll  = 0.0
         self.running = True
-        self.state = "menu"
+        self.frame   = 0
+        self.W, self.H = screen.get_size()
 
-        self.W, self.H = self.screen.get_size()
-
-        self.languages = ["English", "Spanish", "French"]
-        self.language_index = 0
-
-        self.text = {
-            "English": {"play": "PLAY", "quit": "QUIT"},
-            "Spanish": {"play": "JUGAR", "quit": "SALIR"},
-            "French": {"play": "JOUER", "quit": "QUITTER"}
-        }
-
+        # ── images ───────────────────────────────────────────────────────────
         self.sky = pygame.transform.scale(
             pygame.image.load("Images/sky.png").convert(),
             (self.W, self.H - GH)
         )
-
-        self.grass = pygame.transform.scale(
+        grass_img = pygame.transform.scale(
             pygame.image.load("Images/grass.png").convert_alpha(),
             (GW, GH)
         )
-        self._grass_strip = make_grass_strip(self.grass)
+        self._grass_strip = make_grass_strip(grass_img)
 
-        img = pygame.image.load("Images/Doge.png").convert_alpha()
-        size = 70
-        ratio = img.get_height() / img.get_width()
-        self.doge = pygame.transform.scale(img, (size, int(size * ratio)))
-        self.doge_pos = (self.W // 2 + 200, self.H // 2 - 50)
+        raw  = pygame.image.load("Images/Doge.png").convert_alpha()
+        size = 130
+        ratio = raw.get_height() / raw.get_width()
+        self.doge      = pygame.transform.scale(raw, (size, int(size * ratio)))
+        self._doge_hw  = self.doge.get_width()  >> 1
+        self._doge_hh  = self.doge.get_height() >> 1
+        self._doge_cx  = int(self.W * 0.77)
+        self._doge_base_y = self.H // 2 - 50
 
-        self.font = pygame._freetype.Font("./gui/fonts/pixel.ttf", 28)
+        # ── fonts ─────────────────────────────────────────────────────────────
+        font_title = pygame._freetype.Font("./gui/fonts/pixel.ttf", 54)
+        font_btn   = pygame._freetype.Font("./gui/fonts/pixel.ttf", 26)
+        font_small = pygame._freetype.Font("./gui/fonts/pixel.ttf", 18)
 
-        self.play_rect = pygame.Rect(0, 0, 160, 45)
-        self.quit_rect = pygame.Rect(0, 0, 160, 45)
+        cx = self.W // 2
 
-        self.update_layout()
+        # ── pre-render title (shadow composited in; only y-position changes) ──
+        self._title_surf = make_shadowed(font_title, "FLAPPY DOGE", (255, 215, 40), offset=3)
+        self._title_hw   = self._title_surf.get_width()  >> 1
+        self._title_hh   = self._title_surf.get_height() >> 1
+        self._title_cx   = cx
+        self._title_base_y = self.H // 4 - 10
 
-    def update_layout(self):
-        self.W, self.H = self.screen.get_size()
+        # ── pre-render high score (static during menu) ────────────────────────
+        hs_val    = load_hs()
+        hs_text   = f"BEST: {hs_val}" if hs_val > 0 else "NO RECORD YET"
+        self._hs_surf = font_small.render(hs_text, (210, 210, 210))[0]
+        self._hs_hw   = self._hs_surf.get_width() >> 1
 
-        cx, y = self.W // 2, self.H // 2 + 30
+        # ── pre-render hint (set_alpha each frame, no re-render) ─────────────
+        self._hint_surf = font_small.render("SPACE or CLICK to play", (255, 255, 255))[0]
+        self._hint_x    = cx - (self._hint_surf.get_width() >> 1)
+        self._hint_y    = self.H // 2 + 14
 
-        self.play_rect.center = (cx, y)
-        self.quit_rect.center = (cx, y + 70)
+        # ── button pre-computation ────────────────────────────────────────────
+        self.play_rect = pygame.Rect(0, 0, 190, 52)
+        self.quit_rect = pygame.Rect(0, 0, 190, 52)
+        self.play_rect.center = (cx, self.H // 2 + 70)
+        self.quit_rect.center = (cx, self.H // 2 + 138)
 
-    def draw_background(self):
-        self.screen.blit(self.sky, (0, 0))
-        draw_grass(self.screen, self._grass_strip, self.scroll)
+        self._play_srect = self.play_rect.move(0, 5)
+        self._play_col   = (45, 155, 55)
+        self._play_hov   = tuple(min(255, v + 35) for v in self._play_col)
+        self._play_sha   = tuple(max(0,   v - 55) for v in self._play_col)
+        self._play_lbl   = font_btn.render("PLAY", (255, 255, 255))[0]
+        self._play_lpos  = (self.play_rect.centerx - (self._play_lbl.get_width()  >> 1),
+                            self.play_rect.centery - (self._play_lbl.get_height() >> 1))
 
-    def draw_doge(self):
-        rect = self.doge.get_rect(center=self.doge_pos)
-        self.screen.blit(self.doge, rect)
+        self._quit_srect = self.quit_rect.move(0, 5)
+        self._quit_col   = (155, 45, 45)
+        self._quit_hov   = tuple(min(255, v + 35) for v in self._quit_col)
+        self._quit_sha   = tuple(max(0,   v - 55) for v in self._quit_col)
+        self._quit_lbl   = font_btn.render("QUIT", (255, 255, 255))[0]
+        self._quit_lpos  = (self.quit_rect.centerx - (self._quit_lbl.get_width()  >> 1),
+                            self.quit_rect.centery - (self._quit_lbl.get_height() >> 1))
 
-    def draw_button(self, rect, base_color, text):
-        mx, my = pygame.mouse.get_pos()
-        hover = rect.collidepoint(mx, my)
-
-        color = tuple(min(255, c + 30) for c in base_color) if hover else base_color
-
-        pygame.draw.rect(self.screen, color, rect, border_radius=12)
-        pygame.draw.rect(self.screen, (0, 0, 0), rect, 2, border_radius=12)
-
-        label, _ = self.font.render(text, (255, 255, 255))
-        self.screen.blit(
-            label,
-            (rect.centerx - label.get_width() // 2,
-             rect.centery - label.get_height() // 2)
-        )
-
-    def draw_ui(self):
-        lang = self.languages[self.language_index]
-
-        self.draw_button(self.play_rect, (200, 50, 50), self.text[lang]["play"])
-        self.draw_button(self.quit_rect, (0, 120, 255), self.text[lang]["quit"])
+        self._border = (20, 20, 20)
 
     def handle(self):
         for e in pygame.event.get():
             if e.type == pygame.QUIT:
                 pygame.quit()
                 sys.exit()
-
-            if e.type == pygame.MOUSEBUTTONDOWN and e.button == 1:
-                mx, my = e.pos
-
-                if self.play_rect.collidepoint(mx, my):
-                    self.state = "play"
+            if e.type == pygame.KEYDOWN and e.key in (pygame.K_SPACE, pygame.K_RETURN):
+                self.running = False
+            elif e.type == pygame.MOUSEBUTTONDOWN and e.button == 1:
+                if self.play_rect.collidepoint(e.pos):
                     self.running = False
-
-                if self.quit_rect.collidepoint(mx, my):
+                elif self.quit_rect.collidepoint(e.pos):
                     pygame.quit()
                     sys.exit()
 
     def draw(self):
-        self.draw_background()
-        self.draw_doge()
-        self.draw_ui()
+        surf = self.screen
+        surf.blit(self.sky, (0, 0))
+        draw_grass(surf, self._grass_strip, self.scroll)
+
+        # Doge — bouncing, avoids get_rect() by using pre-computed half-sizes
+        doge_y = self._doge_base_y + int(math.sin(self.frame * 0.045) * 14)
+        surf.blit(self.doge, (self._doge_cx - self._doge_hw, doge_y - self._doge_hh))
+
+        # Title — y-position varies, x is fixed
+        title_y = self._title_base_y + int(math.sin(self.frame * 0.035) * 9)
+        surf.blit(self._title_surf, (self._title_cx - self._title_hw, title_y))
+
+        # High score — follows title y
+        surf.blit(self._hs_surf, (self._title_cx - self._hs_hw, title_y + 70))
+
+        # Pulsing hint — just set_alpha, no re-render
+        self._hint_surf.set_alpha(int(160 + 95 * math.sin(self.frame * 0.07)))
+        surf.blit(self._hint_surf, (self._hint_x, self._hint_y))
+
+        # Buttons — all colours and label positions pre-computed
+        mx, my = pygame.mouse.get_pos()
+
+        c = self._play_hov if self.play_rect.collidepoint(mx, my) else self._play_col
+        pygame.draw.rect(surf, self._play_sha,  self._play_srect, border_radius=12)
+        pygame.draw.rect(surf, c,               self.play_rect,   border_radius=12)
+        pygame.draw.rect(surf, self._border,    self.play_rect, 2, border_radius=12)
+        surf.blit(self._play_lbl, self._play_lpos)
+
+        c = self._quit_hov if self.quit_rect.collidepoint(mx, my) else self._quit_col
+        pygame.draw.rect(surf, self._quit_sha,  self._quit_srect, border_radius=12)
+        pygame.draw.rect(surf, c,               self.quit_rect,   border_radius=12)
+        pygame.draw.rect(surf, self._border,    self.quit_rect, 2, border_radius=12)
+        surf.blit(self._quit_lbl, self._quit_lpos)
 
     def run(self):
         while self.running:
             self.clock.tick(FPS)
+            self.frame  += 1
             self.scroll += SPEED
-            self.update_layout()
             self.handle()
             self.draw()
-            pygame.display.update()
-
-        return self.state
+            pygame.display.flip()
