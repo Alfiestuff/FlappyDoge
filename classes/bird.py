@@ -6,6 +6,7 @@ class Bird:
         self.x, self.y = 100, H // 2
         self.vel, self.ang = 0, 0
         self.dead = False
+        self._rot_cache = {}
 
     def flap(self):
         if not self.dead:
@@ -18,7 +19,10 @@ class Bird:
         self.ang = max(min(self.ang + (3 if self.vel > 0 else -6), 90), -30)
 
     def draw(self, surf, img):
-        r = pygame.transform.rotate(img, -self.ang)
+        angle = int(self.ang)
+        if angle not in self._rot_cache:
+            self._rot_cache[angle] = pygame.transform.rotate(img, -angle)
+        r = self._rot_cache[angle]
         surf.blit(r, r.get_rect(center=(self.x, self.y)).topleft)
 
     def rect(self):

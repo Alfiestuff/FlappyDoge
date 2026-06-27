@@ -2,7 +2,7 @@ import pygame
 import pygame._freetype
 import sys
 from classes.settings import *
-from classes.utils import draw_grass
+from classes.utils import draw_grass, make_grass_strip
 
 
 class Menu:
@@ -33,6 +33,7 @@ class Menu:
             pygame.image.load("Images/grass.png").convert_alpha(),
             (GW, GH)
         )
+        self._grass_strip = make_grass_strip(self.grass)
 
         img = pygame.image.load("Images/Doge.png").convert_alpha()
         size = 70
@@ -57,7 +58,7 @@ class Menu:
 
     def draw_background(self):
         self.screen.blit(self.sky, (0, 0))
-        draw_grass(self.screen, self.grass, self.scroll)
+        draw_grass(self.screen, self._grass_strip, self.scroll)
 
     def draw_doge(self):
         rect = self.doge.get_rect(center=self.doge_pos)

@@ -9,30 +9,29 @@ class Pipe:
         self.x = x
 
         usable = H - GH
-
-        # ensure both pipes always have enough space
         max_gap_top = usable - GAP - self.MIN_H
-
         self.gap_y = random.randint(self.MIN_H, max_gap_top)
 
         self.th = self.gap_y
         self.bh = usable - self.gap_y - GAP
 
         self.passed = False
+        self._top_surf = None
+        self._bot_surf = None
 
     def update(self):
         self.x -= 2
 
     def draw(self, surf, pipe_img, show_hitbox=False):
-        top_pipe = pygame.transform.flip(
-            pygame.transform.scale(pipe_img, (PW, self.th)),
-            False, True
-        )
+        if self._top_surf is None:
+            self._top_surf = pygame.transform.flip(
+                pygame.transform.scale(pipe_img, (PW, self.th)),
+                False, True
+            )
+            self._bot_surf = pygame.transform.scale(pipe_img, (PW, self.bh))
 
-        bottom_pipe = pygame.transform.scale(pipe_img, (PW, self.bh))
-
-        surf.blit(top_pipe, (self.x, 0))
-        surf.blit(bottom_pipe, (self.x, self.th + GAP))
+        surf.blit(self._top_surf, (self.x, 0))
+        surf.blit(self._bot_surf, (self.x, self.th + GAP))
 
         if show_hitbox:
             for r in self.rects():
