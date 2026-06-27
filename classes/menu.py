@@ -1,4 +1,5 @@
 import pygame
+import pygame._freetype
 import sys
 from classes.settings import *
 from classes.utils import draw_grass
@@ -39,7 +40,7 @@ class Menu:
         self.doge = pygame.transform.scale(img, (size, int(size * ratio)))
         self.doge_pos = (self.W // 2 + 200, self.H // 2 - 50)
 
-        self.font = pygame.font.Font("./gui/fonts/pixel.ttf", 28)
+        self.font = pygame._freetype.Font("./gui/fonts/pixel.ttf", 28)
 
         self.play_rect = pygame.Rect(0, 0, 160, 45)
         self.quit_rect = pygame.Rect(0, 0, 160, 45)
@@ -71,7 +72,7 @@ class Menu:
         pygame.draw.rect(self.screen, color, rect, border_radius=12)
         pygame.draw.rect(self.screen, (0, 0, 0), rect, 2, border_radius=12)
 
-        label = self.font.render(text, True, (255, 255, 255))
+        label, _ = self.font.render(text, (255, 255, 255))
         self.screen.blit(
             label,
             (rect.centerx - label.get_width() // 2,

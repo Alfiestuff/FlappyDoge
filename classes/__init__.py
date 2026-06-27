@@ -1,4 +1,5 @@
 import pygame
+import pygame._freetype
 
 
 class DogeUI:
@@ -19,7 +20,7 @@ class DogeUI:
         self.languages = ["EN", "ES", "FR", "DE"]
         self.lang_index = 0
 
-        self.font = pygame.font.SysFont("Courier", 24)
+        self.font = pygame._freetype.Font(None, 24)
 
         # language button
         self.lang_rect = pygame.Rect(20, 105, 260, 30)
@@ -32,9 +33,8 @@ class DogeUI:
         self.screen.blit(self.doge, self.doge_pos)
 
         # draw language button
-        lang_text = self.font.render(
+        lang_text, _ = self.font.render(
             f"Language: {self.languages[self.lang_index]}",
-            True,
             (255, 255, 255)
         )
 
