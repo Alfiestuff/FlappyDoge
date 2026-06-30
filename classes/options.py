@@ -3,7 +3,7 @@ import pygame._freetype
 import sys
 from classes.settings import FPS, SPEED, GW, GH
 from classes.utils import draw_grass, make_grass_strip, make_shadowed, save_hs, restart_app
-from classes.config import load_config, save_config, RESOLUTIONS
+from classes.config import load_config, save_config, RESOLUTIONS, NATIVE
 
 
 class Options:
@@ -145,6 +145,19 @@ class Options:
         surf.blit(l_arrow, (self.res_left.centerx  - l_arrow.get_width()  // 2, self.res_left.centery  - l_arrow.get_height()  // 2))
         surf.blit(r_arrow, (self.res_right.centerx - r_arrow.get_width() // 2, self.res_right.centery - r_arrow.get_height() // 2))
         surf.blit(val, (cx + 70, y0))
+        # Mark whether this preset matches the detected native resolution
+        if NATIVE and RESOLUTIONS[self.res_idx] == NATIVE:
+            tag = self._label(self.font_small, "NATIVE", (120, 220, 120))
+            surf.blit(tag, (cx + 70, y0 + 22))
+
+        # Show detected native resolution as a small hint below the label
+        if NATIVE:
+            native_hint = self._label(
+                self.font_small,
+                f"detected: {NATIVE[0]}x{NATIVE[1]}",
+                (130, 130, 150),
+            )
+            surf.blit(native_hint, (cx - 260, y0 + 24))
 
         self.fs_rect    = self._toggle_row(self.rows_y[1], "FULLSCREEN",    self.fullscreen)
         self.fps_rect   = self._toggle_row(self.rows_y[2], "SHOW FPS",      self.show_fps)
