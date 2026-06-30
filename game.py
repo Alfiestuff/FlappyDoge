@@ -7,11 +7,17 @@ from classes.pipe import Pipe
 from classes.utils import draw_grass, make_grass_strip, make_shadowed, load_hs, save_hs
 from classes.settings import *
 from classes.menu import Menu
+from classes.options import Options
 
 pygame.init()
 pygame._freetype.init()
-# DOUBLEBUF enables double-buffered rendering so flip() doesn't stall
-screen = pygame.display.set_mode((W, H), pygame.DOUBLEBUF)
+# DOUBLEBUF for double-buffered rendering; SCALED lets the logical W,H render
+# size be auto-scaled to the real display — this is what makes arbitrary
+# resolutions (and fullscreen at non-native sizes) work cleanly.
+_flags = pygame.DOUBLEBUF | pygame.SCALED
+if FULLSCREEN:
+    _flags |= pygame.FULLSCREEN
+screen = pygame.display.set_mode((W, H), _flags)
 pygame.display.set_caption("Flappy Doge")
 clock = pygame.time.Clock()
 
@@ -20,7 +26,7 @@ font_med   = pygame._freetype.Font("./gui/fonts/pixel.ttf", 30)
 font_small = pygame._freetype.Font("./gui/fonts/pixel.ttf", 20)
 
 bird_img = pygame.transform.scale(
-    pygame.image.load("Images/Doge.png").convert_alpha(), (76, 40)
+    pygame.image.load("Images/Doge.png").convert_alpha(), (BIRD_W, BIRD_H)
 )
 grass_img = pygame.transform.scale(
     pygame.image.load("Images/grass.png").convert_alpha(), (GW, GH)
@@ -146,7 +152,7 @@ def loop():
             bird.dead        = True
             bird.flash_timer = 28
             over             = True
-            shake_timer      = 20
+            shake_timer      = 20 if SCREEN_SHAKE else 0
             if score > high_score:
                 high_score = score
                 new_record = True
@@ -246,6 +252,10 @@ def loop():
                                  (_SPD_X, _SPD_Y, max(4, int(_SPD_W * spd_pct)), 10))
             canvas.blit(spd_lbl, spd_lbl_pos)
 
+        if SHOW_FPS:
+            fps_surf = font_small.render(f"{int(clock.get_fps())} FPS", (255, 255, 0))[0]
+            canvas.blit(fps_surf, (W - fps_surf.get_width() - 14, 14))
+
         if over:
             flash_frame += 1
             canvas.blit(overlay,     (0, 0))
@@ -288,7 +298,11 @@ def loop():
 # ── entry point ───────────────────────────────────────────────────────────────
 
 while True:
-    Menu(screen).run()
+    menu_result = Menu(screen).run()
+    if menu_result == "options":
+        Options(screen).run()
+        continue
+
     while True:
         result = loop()
         if result == "menu":

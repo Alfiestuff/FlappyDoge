@@ -12,6 +12,7 @@ class Menu:
         self.clock   = pygame.time.Clock()
         self.scroll  = 0.0
         self.running = True
+        self.result  = "play"
         self.frame   = 0
         self.W, self.H = screen.get_size()
 
@@ -61,10 +62,12 @@ class Menu:
         self._hint_y    = self.H // 2 + 14
 
         # ── button pre-computation ────────────────────────────────────────────
-        self.play_rect = pygame.Rect(0, 0, 190, 52)
-        self.quit_rect = pygame.Rect(0, 0, 190, 52)
-        self.play_rect.center = (cx, self.H // 2 + 70)
-        self.quit_rect.center = (cx, self.H // 2 + 138)
+        self.play_rect    = pygame.Rect(0, 0, 190, 52)
+        self.options_rect = pygame.Rect(0, 0, 190, 52)
+        self.quit_rect    = pygame.Rect(0, 0, 190, 52)
+        self.play_rect.center    = (cx, self.H // 2 + 60)
+        self.options_rect.center = (cx, self.H // 2 + 122)
+        self.quit_rect.center    = (cx, self.H // 2 + 184)
 
         self._play_srect = self.play_rect.move(0, 5)
         self._play_col   = (45, 155, 55)
@@ -73,6 +76,14 @@ class Menu:
         self._play_lbl   = font_btn.render("PLAY", (255, 255, 255))[0]
         self._play_lpos  = (self.play_rect.centerx - (self._play_lbl.get_width()  >> 1),
                             self.play_rect.centery - (self._play_lbl.get_height() >> 1))
+
+        self._opt_srect = self.options_rect.move(0, 5)
+        self._opt_col   = (60, 90, 160)
+        self._opt_hov   = tuple(min(255, v + 35) for v in self._opt_col)
+        self._opt_sha   = tuple(max(0,   v - 55) for v in self._opt_col)
+        self._opt_lbl   = font_btn.render("OPTIONS", (255, 255, 255))[0]
+        self._opt_lpos  = (self.options_rect.centerx - (self._opt_lbl.get_width()  >> 1),
+                           self.options_rect.centery - (self._opt_lbl.get_height() >> 1))
 
         self._quit_srect = self.quit_rect.move(0, 5)
         self._quit_col   = (155, 45, 45)
@@ -90,9 +101,14 @@ class Menu:
                 pygame.quit()
                 sys.exit()
             if e.type == pygame.KEYDOWN and e.key in (pygame.K_SPACE, pygame.K_RETURN):
+                self.result  = "play"
                 self.running = False
             elif e.type == pygame.MOUSEBUTTONDOWN and e.button == 1:
                 if self.play_rect.collidepoint(e.pos):
+                    self.result  = "play"
+                    self.running = False
+                elif self.options_rect.collidepoint(e.pos):
+                    self.result  = "options"
                     self.running = False
                 elif self.quit_rect.collidepoint(e.pos):
                     pygame.quit()
@@ -127,6 +143,12 @@ class Menu:
         pygame.draw.rect(surf, self._border,    self.play_rect, 2, border_radius=12)
         surf.blit(self._play_lbl, self._play_lpos)
 
+        c = self._opt_hov if self.options_rect.collidepoint(mx, my) else self._opt_col
+        pygame.draw.rect(surf, self._opt_sha,   self._opt_srect, border_radius=12)
+        pygame.draw.rect(surf, c,               self.options_rect,   border_radius=12)
+        pygame.draw.rect(surf, self._border,    self.options_rect, 2, border_radius=12)
+        surf.blit(self._opt_lbl, self._opt_lpos)
+
         c = self._quit_hov if self.quit_rect.collidepoint(mx, my) else self._quit_col
         pygame.draw.rect(surf, self._quit_sha,  self._quit_srect, border_radius=12)
         pygame.draw.rect(surf, c,               self.quit_rect,   border_radius=12)
@@ -141,3 +163,4 @@ class Menu:
             self.handle()
             self.draw()
             pygame.display.flip()
+        return self.result

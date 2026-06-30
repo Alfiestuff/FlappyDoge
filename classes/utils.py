@@ -1,7 +1,16 @@
+import os
+import sys
 import pygame
 from .settings import W, H, GW, GH
 
 HS_FILE = "highscore.txt"
+
+
+def restart_app():
+    """Re-exec the current process so a fresh resolution/display mode applies cleanly."""
+    pygame.quit()
+    python = sys.executable
+    os.execv(python, [python] + sys.argv)
 
 
 def load_hs():

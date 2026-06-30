@@ -1,5 +1,10 @@
 import pygame
-from .settings import H, FLAP, GRAV, MAX_FALL
+from .settings import H, FLAP, GRAV, MAX_FALL, BIRD_W, BIRD_H
+
+# Collision box is slightly larger than the sprite — matches the original
+# 102x50 box vs a 76x40 sprite (ratios 1.34x / 1.25x), now scaled with resolution.
+_HIT_W = max(20, int(BIRD_W * 1.34))
+_HIT_H = max(12, int(BIRD_H * 1.25))
 
 
 class Bird:
@@ -16,7 +21,8 @@ class Bird:
         self._rot_cache: dict[int, tuple] = {}
 
         # Collision rect updated in-place — bird.x never changes, only y does.
-        self._rect = pygame.Rect(49, int(self.y) - 25, 102, 50)  # 100 - 51 = 49
+        self._hh    = _HIT_H >> 1
+        self._rect  = pygame.Rect(self.x - (_HIT_W >> 1), int(self.y) - self._hh, _HIT_W, _HIT_H)
 
     def flap(self):
         if not self.dead:
@@ -27,7 +33,7 @@ class Bird:
         self.vel = min(self.vel + GRAV, MAX_FALL)
         self.y  += self.vel
         self.ang = max(min(self.ang + (3.0 if self.vel > 0 else -6.0), 90.0), -30.0)
-        self._rect.y = int(self.y) - 25   # update in-place, no allocation
+        self._rect.y = int(self.y) - self._hh   # update in-place, no allocation
 
     def draw(self, surf, img):
         if self.flash_timer > 0:
