@@ -94,7 +94,7 @@ def loop():
     # ── game-over panel ───────────────────────────────────────────────────────
     panel_w, panel_h = 520, 295
     panel = pygame.Surface((panel_w, panel_h), pygame.SRCALPHA)
-    panel.fill((12, 12, 22, 225))
+    pygame.draw.rect(panel, (12, 12, 22, 225), (0, 0, panel_w, panel_h), border_radius=16)
     pygame.draw.rect(panel, (90, 90, 115, 255), (0, 0, panel_w, panel_h), 2, border_radius=16)
     panel_pos = (W // 2 - panel_w // 2, H // 2 - panel_h // 2 - 25)
 
